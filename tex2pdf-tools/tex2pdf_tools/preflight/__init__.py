@@ -520,6 +520,8 @@ class ParsedTeXFile(BaseModel):
         # the filearg could be very strange stuff, like when \includegraphics is redefined
         # \def\includegraphics{....}
         # in the case of agutexSI2019.cls, the .... even includes a \n
+        # kpse_search.lua reads one name per line and echoes it back unchanged, so escape only
+        # what isn't printable (line breaks included); backslashes and non-ASCII stay as written
         # also normalize // to / for keys
         file_incspec_cleaned: dict[str, dict[str, IncludeSpec]] = {}
         for k, v in file_incspec.items():

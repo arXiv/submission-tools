@@ -622,13 +622,27 @@ def test_double_slash_normalization():
     assert found_main
     assert found_sub
 
-def test_a_file_argument_that_is_a_macro_keeps_its_backslash():
-    """\\includegraphics{\\elslogo}, as in Elsevier's template: the missing file is
-    reported as written, with one backslash."""
-    dir_path = os.path.join(FIXTURE_DIR, "macro-file-argument")
-    pf: PreflightResponse = generate_preflight_response(dir_path)
+
+def test_file_arguments_reach_kpse_search_as_written():
+    """File arguments go to kpse_search.lua one per line and come back unchanged.
+
+    \\includegraphics{\\elslogo}, as in Elsevier's template, is reported missing as written, with one
+    backslash. A newline, as from a redefined \\includegraphics, stays escaped, so the files after it
+    are still found, a non-ASCII name included.
+    """
+    with tempfile.TemporaryDirectory() as tmpdir:
+        with open(os.path.join(tmpdir, "main.tex"), "w", encoding="utf-8") as f:
+            f.write(
+                "\\documentclass{article}\n\\usepackage{graphicx}\n\\begin{document}\n"
+                "\\includegraphics{\\elslogo}\n\\includegraphics{fig\nure}\n"
+                "\\includegraphics{figür}\n\\includegraphics{plain}\n\\end{document}\n"
+            )
+        create_test_png(os.path.join(tmpdir, "figür.png"), 10, 10)
+        create_test_png(os.path.join(tmpdir, "plain.png"), 10, 10)
+        pf: PreflightResponse = generate_preflight_response(tmpdir)
     [tf] = [tf for tf in pf.tex_files if tf.filename == "main.tex"]
-    assert [issue.info for issue in tf.issues] == ["\\elslogo"]
+    assert [issue.info for issue in tf.issues] == ["\\elslogo", "fig\\nure"]
+    assert sorted(tf.used_other_files) == ["figür.png", "plain.png"]
 
 
 @pytest.mark.parametrize(
