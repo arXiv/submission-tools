@@ -163,11 +163,12 @@ def determine_compilation_system(ts: int | None, zzrm: ZeroZeroReadMe, auto_dete
             return TEX2PDF_KEYS_TO_URLS[tlver]
         else:
             raise ValueError(f"Undefined TeX Live version requested in ZZRM: {tlver}")
+    # Only a 00README.json (v2) selects a system that is not AutoTeX. A
+    # classic 00README.XXX (v1) is AutoTeX's own and routes like no 00README.
+    has_json = zzrm.readme_filename is not None and zzrm.filetype_version == 2
     # if we do have a ZZRM file submitted, it must be from the time when
     # texlive_version was not saved into the ZZRM, and thus TL2023 was used.
-    # Not so a classic 00README.XXX (v1): AutoTeX read those for decades, so
-    # with a submission time it is routed by date below.
-    if zzrm.readme_filename is not None and zzrm.texlive_version is None and (zzrm.filetype_version == 2 or ts is None):
+    if has_json and zzrm.texlive_version is None:
         if "tl2023" in TEX2PDF_KEYS_TO_URLS:
             return TEX2PDF_KEYS_TO_URLS["tl2023"]
         else:
@@ -207,8 +208,8 @@ def determine_compilation_system(ts: int | None, zzrm: ZeroZeroReadMe, auto_dete
         if ts is None:
             return "current"
         tex_system_key: str | None = None
-        # We are acting under zzrm when either the file is given or auto detection activated
-        with_zzrm = zzrm.readme_filename is not None or auto_detect
+        # We are acting under zzrm when either a 00README.json is given or auto detection activated
+        with_zzrm = has_json or auto_detect
         for tex_key, cut_of_day in [scope_list[i : i + 2] for i in range(len(scope_list))[::2]]:
             logger.debug("Checking submission date against curdate: %s", cut_of_day)
             curr_date = float(cut_of_day)
