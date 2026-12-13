@@ -433,6 +433,7 @@ async def convert_pdf(
             status_code, msg = convert_pdf_remote(
                 compile_service=compile_service,
                 arxivid=arxivid,
+                ts=ts,
                 output_dir=tempdir,
                 tag=tag,
                 source_path=local_tarball,
@@ -647,6 +648,9 @@ async def autotex_pdf(
     timeout: typing.Annotated[int | None, Query(title="Time out", description="Time out in seconds.")] = None,
     watermark_text: str | None = None,
     watermark_link: str | None = None,
+    ts: typing.Annotated[
+        int | None, Query(title="Submission time", description="Submission time (epoch seconds) for autotex.pl -U")
+    ] = None,
 ) -> Response:
     """Get a tarball, and convert to PDF using autotex."""
     bind_arxiv_id(arxivid)
@@ -708,7 +712,7 @@ async def autotex_pdf(
             pass
         water = Watermark(watermark_text, watermark_link) if watermark_text else None
         driver = AutoTeXConverterDriver(
-            tempdir, filename, tag=arxiv_identifier_id, max_time_budget=timeout_secs, watermark=water
+            tempdir, filename, tag=arxiv_identifier_id, max_time_budget=timeout_secs, watermark=water, submit_time=ts
         )
         try:
             _pdf_file = driver.generate_pdf()
