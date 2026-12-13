@@ -165,7 +165,9 @@ def determine_compilation_system(ts: int | None, zzrm: ZeroZeroReadMe, auto_dete
             raise ValueError(f"Undefined TeX Live version requested in ZZRM: {tlver}")
     # if we do have a ZZRM file submitted, it must be from the time when
     # texlive_version was not saved into the ZZRM, and thus TL2023 was used.
-    if zzrm.readme_filename is not None and zzrm.texlive_version is None:
+    # Not so a classic 00README.XXX (v1): AutoTeX read those for decades, so
+    # with a submission time it is routed by date below.
+    if zzrm.readme_filename is not None and zzrm.texlive_version is None and (zzrm.filetype_version == 2 or ts is None):
         if "tl2023" in TEX2PDF_KEYS_TO_URLS:
             return TEX2PDF_KEYS_TO_URLS["tl2023"]
         else:
