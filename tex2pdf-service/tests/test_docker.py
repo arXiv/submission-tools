@@ -51,8 +51,7 @@ def docker_container(request):
 
         _start_docker_container(image_2023_name, container_2023_name, PORT_2023)
         # fmt: off
-        # we cannot run the proxy under gvisor since the --network=host
-        # somehow makes the service unavailable
+        # the proxy compiles current-release papers itself, sandboxed as in production
         _start_docker_container(
             image_2025_name, container_2025_name, PORT_DEFAULT,
             extra_args=[
@@ -62,7 +61,6 @@ def docker_container(request):
                 "--env",     f"TEX2PDF_KEYS_TO_URLS_tl2023=http://localhost:{PORT_2023}/convert/",
                 "--env",     "TEX2PDF_KEYS_TO_URLS_autotex-tl2023=http://localhost:9999/no-such-autotex/",
             ],
-            gvisor=False
         )
         # fmt: on
 
