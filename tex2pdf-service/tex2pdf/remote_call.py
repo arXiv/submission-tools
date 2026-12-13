@@ -44,6 +44,7 @@ def convert_pdf_remote(
     auto_detect: bool = False,
     hide_anc_dir: bool = False,
     log_extra: dict[str, typing.Any] = {},
+    ts: int | None = None,
 ) -> tuple[int, str]:
     """
     Submit a tarball to a remote compilation service and get back the outcome tarball.
@@ -66,6 +67,7 @@ def convert_pdf_remote(
     :param auto_detect: whether to auto-detect the main .tex file using preflight
     :param hide_anc_dir: whether to hide the ancillary directory during compilation
     :param log_extra: extra context for logging
+    :param ts: submission time (epoch seconds), passed to the autotex services for autotex.pl -U
     :return: tuple of (HTTP status code, path to outcome tarball or error message
     """
     logger = get_logger()
@@ -93,6 +95,9 @@ def convert_pdf_remote(
                         "timeout": timeout,
                         "arxivid": arxivid,
                     }
+                    # the autotex services pick teTeX 2's texmf.cnf by the submission time
+                    if ts is not None:
+                        args_dict["ts"] = ts
                 if watermark_text:
                     args_dict["watermark_text"] = watermark_text
                     if watermark_link:

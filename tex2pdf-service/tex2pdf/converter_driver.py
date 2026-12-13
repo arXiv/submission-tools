@@ -782,12 +782,15 @@ class AutoTeXConverterDriver(ConverterDriver):
         tag: str | None = None,
         max_time_budget: float | None = None,
         watermark: Watermark | None = None,
+        submit_time: int | None = None,
     ):
         # Default are all already ok
         super().__init__(
             work_dir, source, use_addon_tree=False, tag=tag, max_time_budget=max_time_budget, watermark=watermark
         )
         self.zzrm = ZeroZeroReadMe()
+        # epoch seconds; autotex.pl -U picks teTeX 2's texmf.cnf by it, as on CIT
+        self.submit_time = submit_time
 
     def generate_pdf(self) -> str | None:
         """We have the beef."""
@@ -803,6 +806,8 @@ class AutoTeXConverterDriver(ConverterDriver):
         arxivID = self.tag
         # maybe it is already source
         extra_args = ["-b", AUTOTEX_BRANCH] if AUTOTEX_BRANCH else []
+        if self.submit_time:
+            extra_args += ["-U", str(self.submit_time)]
         if self.water:
             if self.water.text:
                 extra_args += ["-l", self.water.text]
