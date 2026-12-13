@@ -24,7 +24,7 @@ def docker_container(request):
             print(make.stderr)
             pass
 
-        # for sandboxing support we need gvisor runtime
+        # sandboxed (bwrap) as in production
         _start_docker_container(image_2025_name, container_2025_name, PORT_DEFAULT)
 
     _check_docker_api_ready(container_2025_name, PORT_DEFAULT)

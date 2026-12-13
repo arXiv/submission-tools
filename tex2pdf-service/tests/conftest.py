@@ -136,15 +136,19 @@ def _start_docker_container(
     external_port: int,
     extra_args: list[str] = [],
     internal_port: int = 8080,
-    gvisor: bool = True,
 ):
     """Start the docker container if it is not already running."""
-    # Start the container
-    GVISOR_ARGS = ["--runtime=runsc", "-e", "ENABLE_SANDBOX=1"] if gvisor else []
+    # Production compiles with ENABLE_SANDBOX=1 (bwrap) on Cloud Run gen2, a real Linux
+    # kernel, so the containers run under runc with the sandbox on (gVisor, used here
+    # before, ignored e.g. bwrap's nodev binds and hid a broken /dev/null).  bwrap needs
+    # user namespaces and mounts, which Docker's default seccomp and AppArmor profiles
+    # deny; the CI workflow also lifts Ubuntu's AppArmor user-namespace restriction.
     # fmt: off
     args = [
         "docker", "run",
-        *GVISOR_ARGS,
+        "--security-opt", "seccomp=unconfined",
+        "--security-opt", "apparmor=unconfined",
+        "-e", "ENABLE_SANDBOX=1",
         "--security-opt", "no-new-privileges=true",
         "--cpus", "1",
         "--rm", "-d",

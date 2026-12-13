@@ -31,18 +31,12 @@ jobs:
 
     steps:
     - uses: actions/checkout@v4
-    - name: setup gvisor
-      run: |
-        set -e
-        ARCH=$(uname -m)
-        URL=https://storage.googleapis.com/gvisor/releases/release/latest/${ARCH}
-        wget ${URL}/gvisor.tar.zstd ${URL}/gvisor.tar.zstd.sha512
-        sha512sum -c gvisor.tar.zstd.sha512
-        rm -f *.sha512
-        sudo tar --zstd -xf gvisor.tar.zstd -C /usr/local/bin
-        rm -f gvisor.tar.zstd gvisor.tar.zstd.sha512
-        sudo /usr/local/bin/runsc install
-        sudo systemctl reload docker
+    # The compile containers run under runc with bwrap (ENABLE_SANDBOX=1), as on
+    # Cloud Run gen2 (a real Linux kernel; gVisor/gen1 ignored e.g. bwrap's nodev
+    # binds, which hid a broken /dev/null). bwrap needs unprivileged user
+    # namespaces, which Ubuntu 24.04 restricts through AppArmor.
+    - name: allow unprivileged user namespaces for bwrap
+      run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
     - name: Google Auth
       id: auth
       uses: 'google-github-actions/auth@v2'
