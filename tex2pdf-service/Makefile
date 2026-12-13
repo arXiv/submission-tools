@@ -145,7 +145,8 @@ app2025.proxy.run:
 		${app_tag}-${base_2025_tag_version}:latest
 
 app2025.run-sandbox:
-	${APP_DOCKER_RUN} --runtime=runsc -d -it --name ${app_2025_name} -p ${app_2025_port}:${dockerport} \
+	${APP_DOCKER_RUN} -d -it --name ${app_2025_name} -p ${app_2025_port}:${dockerport} \
+		--security-opt seccomp=unconfined --security-opt apparmor=unconfined \
 		-e ENABLE_SANDBOX=1 \
 		${app_tag}-${base_2025_tag_version}:latest
 
