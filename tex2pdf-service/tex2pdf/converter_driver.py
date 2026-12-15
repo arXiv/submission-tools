@@ -28,7 +28,7 @@ from . import (
     kill_and_collect,
     test_file_extent,
 )
-from .doc_converter import combine_documents
+from .doc_converter import append_centered_images, cit_figure_order, combine_documents
 from .remote_call import service_process_tarball
 from .service_logger import get_logger
 from .tarball import ZZRMUnderspecified, ZZRMUnsupportedCompiler, unpack_tarball
@@ -853,6 +853,7 @@ class AutoTeXConverterDriver(ConverterDriver):
         # we need to move them to self.out_dir so that the follow-up packaging
         # into a tarfile works
         pdf_files = glob(f"{self.in_dir}/tex_cache/{arxivID}*.pdf")
+        appended: list[str] = []
         if not pdf_files:
             pdf_file = None
         elif len(pdf_files) > 1:
@@ -862,6 +863,10 @@ class AutoTeXConverterDriver(ConverterDriver):
             # records the bare name, it is meant to be relative to out_dir
             pdf_file = os.path.basename(pdf_files[0])
             os.rename(pdf_files[0], os.path.join(self.out_dir, pdf_file))
+            # AutoTeX caches a dvips paper's gif/png/jpeg next to its PDF; CIT's src2ps/CombinedPS
+            # gave each a "This figure ... is available" page, we append the images themselves
+            pics = [p for p in glob(f"{self.in_dir}/tex_cache/{arxivID}*") if test_file_extent(p, graphics_exts)]
+            appended = append_centered_images(os.path.join(self.out_dir, pdf_file), cit_figure_order(pics))
         # we use glob here, since we will need to rename the autotex.log created
         # by autotex.pl to arxivID.log *within* autotex.log
         log_files = glob(f"{self.in_dir}/tex_logs/autotex.log")
@@ -914,6 +919,7 @@ class AutoTeXConverterDriver(ConverterDriver):
             "total_time": elapse_time,
             "pdf_files": [pdf_file],
             "pdf_file": pdf_file,
+            "appended_figures": [os.path.basename(p) for p in appended],
             "status": "success" if pdf_file else "fail",
         }
 
