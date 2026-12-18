@@ -74,7 +74,7 @@ TEX2PDF_DEFAULT_SCOPES = (
     "autotex-tl2011:1486670400:"
     "autotex-tl2016:1601553600:"
     "autotex-tl2020:1684778400:"
-    "autotex-tl2023,tl2023:1757894400"
+    "autotex-tl2023,tl2023:1779408000"
 )
 
 # The default TeX Live version to use for compilation
@@ -118,7 +118,10 @@ if TEX2PDF_PROXY_RELEASE == "1":
         #           CUTOVER2002  => 1030838400, # Date::Parse::str2time('2002-09-01', 'GMT')
         # where CUTOVER2002/2003/2004 are all for teTeX2 with different TEXMFCNF files
         #
-        # for tl2025 default for now we used Date::Parse::str2time('2025-09-15T00:00', 'GMT')
+        # The last AutoTeX scope ends at 2026-05-22T00:00 GMT (1779408000), not at the TL2025
+        # start 2025-09-15: until 2026-05-21 Perl submit compiled SWORD deposits with AutoTeX
+        # TL2023 and wrote no 00README.json (arxiv-lib d372e068, arxiv-bin 92439b4), e.g.
+        # 2210.07380v6. A 00README.json with texlive_version routes by that version first.
         TEX2PDF_KEYS_TO_URLS = TEX2PDF_DEFAULT_KEYS_TO_URLS
         TEX2PDF_SCOPES = os.environ.get("TEX2PDF_SCOPES", TEX2PDF_DEFAULT_SCOPES)
         logger.debug("TEX2PDF_KEYS_TO_URLS: %s", TEX2PDF_KEYS_TO_URLS)
