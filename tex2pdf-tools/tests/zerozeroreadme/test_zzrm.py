@@ -43,6 +43,16 @@ class Test00README(unittest.TestCase):
         self.assertEqual(set(["fake-file-4.dvi"]), zzrm.keepcomments)
         self.assertEqual(zzrm.spec_version, 1)
 
+    def test_zzrm_v1_tabs(self) -> None:
+        # hep-ph/0011082v1: tab-separated lines, mixed space+tab, no final newline
+        dir_path = os.path.join(self.fixture_dir, "zzrm_v1_tabs")
+        zzrm = ZeroZeroReadMe(dir_path)
+        self.assertEqual(
+            set(["Zexchange.600gf", "hexchange.600gf", "qloops.600gf", "tsqexchange.600gf"]),
+            zzrm.ignores,
+        )
+        self.assertEqual(["main.tex"], zzrm.toplevels)
+
     def test_zzrm_v2_yaml_ignored(self) -> None:
         # zzrm_v2_01 contains a 00README.yaml, which is no longer supported.
         dir_path = os.path.join(self.fixture_dir, "zzrm_v2_01")
