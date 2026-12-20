@@ -307,7 +307,11 @@ class ZeroZeroReadMe:
 
         self.filetype_version = 1
         for line in self.readme:
-            idioms = [idiom for idiom in line.strip().split(" ") if idiom]
+            # comment lines, skipped as AutoTeX does (/^[#%]/, before stripping)
+            if line.startswith(("#", "%")):
+                continue
+            # any whitespace separates, as in AutoTeX (split /\s+/): old 00README.XXX use tabs
+            idioms = line.split()
             if len(idioms) == 2:
                 filename = idioms[0]
                 keyword = idioms[1]
