@@ -48,14 +48,16 @@ def cit_figure_order(paths: list[str]) -> list[str]:
     return sorted(paths, key=cmp_to_key(cmp))
 
 
-def append_centered_images(pdf_path: str, images: list[str], margin: float = 72.0) -> list[str]:
+def append_centered_images(pdf_path: str, images: list[str], margin: float = 72.0) -> tuple[list[str], dict[str, str]]:
     """Append each image as a page of the PDF's first-page size, centered.
 
     An image keeps its own size (its dpi, 72 if it has none) and is only shrunk, to fit inside margin.
-    Returns the images appended.
+    An image Pillow cannot read completely (unknown format, truncated or corrupt data) is skipped.
+    Returns the images appended and the images skipped, with the reason.
     """
     logger = get_logger()
     appended = []
+    skipped: dict[str, str] = {}
     with pikepdf.open(pdf_path, allow_overwriting_input=True) as pdf:
         box = pdf.pages[0].mediabox
         x0, y0, x1, y1 = (float(box[i]) for i in range(4))
@@ -71,6 +73,7 @@ def append_centered_images(pdf_path: str, images: list[str], margin: float = 72.
                         pixels.paste(rgba, mask=rgba.getchannel("A"))
             except (UnidentifiedImageError, OSError) as exc:
                 logger.warning("Cannot append image %s: %s", path, exc)
+                skipped[path] = str(exc)
                 continue
             w, h = pixels.size
             scale = 72.0 / dpi
@@ -98,7 +101,7 @@ def append_centered_images(pdf_path: str, images: list[str], margin: float = 72.
             appended.append(path)
         if appended:
             pdf.save(pdf_path)
-    return appended
+    return appended, skipped
 
 
 def strip_to_basename(path_list: list[str], extent: None | str = None) -> list[str]:

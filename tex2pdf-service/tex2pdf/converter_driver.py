@@ -854,6 +854,7 @@ class AutoTeXConverterDriver(ConverterDriver):
         # into a tarfile works
         pdf_files = glob(f"{self.in_dir}/tex_cache/{arxivID}*.pdf")
         appended: list[str] = []
+        skipped: dict[str, str] = {}
         if not pdf_files:
             pdf_file = None
         elif len(pdf_files) > 1:
@@ -866,7 +867,7 @@ class AutoTeXConverterDriver(ConverterDriver):
             # AutoTeX caches a dvips paper's gif/png/jpeg next to its PDF; CIT's src2ps/CombinedPS
             # gave each a "This figure ... is available" page, we append the images themselves
             pics = [p for p in glob(f"{self.in_dir}/tex_cache/{arxivID}*") if test_file_extent(p, graphics_exts)]
-            appended = append_centered_images(os.path.join(self.out_dir, pdf_file), cit_figure_order(pics))
+            appended, skipped = append_centered_images(os.path.join(self.out_dir, pdf_file), cit_figure_order(pics))
         # we use glob here, since we will need to rename the autotex.log created
         # by autotex.pl to arxivID.log *within* autotex.log
         log_files = glob(f"{self.in_dir}/tex_logs/autotex.log")
@@ -920,6 +921,8 @@ class AutoTeXConverterDriver(ConverterDriver):
             "pdf_files": [pdf_file],
             "pdf_file": pdf_file,
             "appended_figures": [os.path.basename(p) for p in appended],
+            # cached images Pillow cannot read completely (truncated or corrupt uploads, mostly old papers)
+            "skipped_figures": {os.path.basename(p): reason for p, reason in skipped.items()},
             "status": "success" if pdf_file else "fail",
         }
 
