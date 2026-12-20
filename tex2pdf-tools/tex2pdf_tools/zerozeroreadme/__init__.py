@@ -307,6 +307,9 @@ class ZeroZeroReadMe:
 
         self.filetype_version = 1
         for line in self.readme:
+            # comment lines, skipped as AutoTeX does (/^[#%]/, before stripping)
+            if line.startswith(("#", "%")):
+                continue
             # any whitespace separates, as in AutoTeX (split /\s+/): old 00README.XXX use tabs
             idioms = line.split()
             if len(idioms) == 2:

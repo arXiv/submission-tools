@@ -53,6 +53,14 @@ class Test00README(unittest.TestCase):
         )
         self.assertEqual(["main.tex"], zzrm.toplevels)
 
+    def test_zzrm_v1_comments(self) -> None:
+        # lines starting with # or % are comments, as in AutoTeX
+        dir_path = os.path.join(self.fixture_dir, "zzrm_v1_comments")
+        zzrm = ZeroZeroReadMe(dir_path)
+        self.assertEqual(["main.tex"], zzrm.toplevels)
+        self.assertEqual(set(["fig1.ps"]), zzrm.ignores)
+        self.assertTrue(zzrm.stamp)
+
     def test_zzrm_v2_yaml_ignored(self) -> None:
         # zzrm_v2_01 contains a 00README.yaml, which is no longer supported.
         dir_path = os.path.join(self.fixture_dir, "zzrm_v2_01")

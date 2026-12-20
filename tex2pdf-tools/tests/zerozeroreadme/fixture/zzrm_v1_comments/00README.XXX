@@ -1,0 +1,6 @@
+# compile main.tex only
+% figures
+main.tex toplevelfile
+fig1.ps ignore
+#nostamp
+%old.tex toplevelfile
