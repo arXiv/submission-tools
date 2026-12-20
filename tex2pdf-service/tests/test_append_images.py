@@ -47,7 +47,9 @@ class AppendImagesTest(unittest.TestCase):
             Image.new("L", (600, 300)).save(Path(tmp, "hires.jpg"), dpi=(300, 300))
             Path(tmp, "broken.gif").write_bytes(b"not a gif")
             paths = [str(Path(tmp, n)) for n in ("small.png", "big.gif", "broken.gif", "hires.jpg")]
-            self.assertEqual(append_centered_images(str(pdf), paths), [paths[0], paths[1], paths[3]])
+            appended, skipped = append_centered_images(str(pdf), paths)
+            self.assertEqual(appended, [paths[0], paths[1], paths[3]])
+            self.assertEqual(list(skipped), [paths[2]])
             with pikepdf.open(pdf) as doc:
                 self.assertEqual(len(doc.pages), 4)
                 for page in doc.pages[1:]:
@@ -70,8 +72,11 @@ class AppendImagesTest(unittest.TestCase):
             def autotex(*_args: object, **_kwargs: object) -> tuple[str, str]:
                 cache.mkdir(parents=True)
                 one_page_pdf(cache / "0703087v1.pdf")
-                for name in ("fig10.png", "fig2.png"):
+                for name in ("fig10.png", "fig2.png", "fig3.gif"):
                     Image.new("RGB", (100, 100)).save(cache / f"0703087v1.{name}")
+                # a truncated upload (as nucl-th/9901072v1's gifs): skipped and reported in the outcome
+                cut = cache / "0703087v1.fig3.gif"
+                cut.write_bytes(cut.read_bytes()[:-20])
                 return "", ""
 
             with mock.patch.object(converter_driver.subprocess, "Popen") as popen:
@@ -80,6 +85,8 @@ class AppendImagesTest(unittest.TestCase):
                 child.returncode = 0
                 self.assertEqual(driver.generate_pdf(), "0703087v1.pdf")
             self.assertEqual(driver.outcome["appended_figures"], ["0703087v1.fig2.png", "0703087v1.fig10.png"])
+            self.assertEqual(list(driver.outcome["skipped_figures"]), ["0703087v1.fig3.gif"])
+            self.assertIn("truncated", driver.outcome["skipped_figures"]["0703087v1.fig3.gif"])
             with pikepdf.open(Path(driver.out_dir, "0703087v1.pdf")) as doc:
                 self.assertEqual(len(doc.pages), 3)
 
