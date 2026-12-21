@@ -264,6 +264,24 @@ class TestAddWatermarkTextToPdfBounded(unittest.TestCase):
             self.assertTrue(os.path.exists(out_path))
             self.assertGreater(os.path.getsize(out_path), 0)
 
+    def test_worker_ignores_modules_planted_in_cwd_or_pythonpath(self):
+        """A planted arxiv_pdf_watermark in the cwd or on PYTHONPATH must not replace the worker."""
+        with tempfile.TemporaryDirectory() as tmp:
+            pkg = os.path.join(tmp, "arxiv_pdf_watermark")
+            os.mkdir(pkg)
+            open(os.path.join(pkg, "__init__.py"), "w").close()
+            with open(os.path.join(pkg, "_watermark_worker_main.py"), "w") as f:
+                f.write("import sys\nsys.exit('planted worker ran')\n")
+            out_path = os.path.join(tmp, "out.pdf")
+            cwd = os.getcwd()
+            os.chdir(tmp)
+            try:
+                with mock.patch.dict(os.environ, {"PYTHONPATH": tmp}):
+                    add_watermark_text_to_pdf_bounded(Watermark("arXiv:2601.00001", None), in_pdf, out_path, timeout=30)
+            finally:
+                os.chdir(cwd)
+            self.assertGreater(os.path.getsize(out_path), 0)
+
     def test_hung_worker_is_killed_and_raises_timeout(self):
         with mock.patch.dict(os.environ, {"TEX2PDF_WATERMARK_TEST_HANG": "1"}):
             t0 = time.perf_counter()

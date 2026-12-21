@@ -486,8 +486,12 @@ def add_watermark_text_to_pdf_bounded(
     children ("daemonic processes are not allowed to have children") -
     subprocess.Popen has no such restriction.
     """
+    # -I: neither the cwd nor PYTHONPATH goes on sys.path, so a module planted
+    # there cannot stand in for the worker (2026-12-20 RCE: the cwd is the
+    # service user's writable home)
     args = [
         sys.executable,
+        "-I",
         "-m",
         "arxiv_pdf_watermark._watermark_worker_main",
         str(in_pdf),
