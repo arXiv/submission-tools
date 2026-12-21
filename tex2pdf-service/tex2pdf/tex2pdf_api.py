@@ -56,6 +56,7 @@ from .tarball import (
     ZZRMUnsupportedCompiler,
     chmod_775,
     prep_tempdir,
+    safe_upload_filename,
     save_stream,
     unpack_tarball,
 )
@@ -314,7 +315,7 @@ async def convert_pdf(
 ) -> Response:
     """Get a tarball, and convert to PDF."""
     bind_arxiv_id(arxivid)
-    filename = incoming.filename if incoming.filename else tempfile.mktemp(prefix="download")
+    filename = safe_upload_filename(incoming.filename)
     log_extra = {"source_filename": filename}
     logger = get_logger()
     start_time = time.perf_counter()
@@ -576,7 +577,7 @@ async def stamp_pdf(
 ) -> Response:
     """Get a PDF and return the PDF with a watermark."""
     bind_arxiv_id(arxivid)
-    filename = incoming.filename if incoming.filename else tempfile.mktemp(prefix="download")
+    filename = safe_upload_filename(incoming.filename)
     log_extra = {"in_pdf": filename}
     logger = get_logger()
     logger.info("Stamping incoming pdf: %s", incoming.filename)
@@ -657,7 +658,7 @@ async def autotex_pdf(
 ) -> Response:
     """Get a tarball, and convert to PDF using autotex."""
     bind_arxiv_id(arxivid)
-    filename = incoming.filename if incoming.filename else tempfile.mktemp(prefix="download")
+    filename = safe_upload_filename(incoming.filename)
     log_extra = {"source_filename": filename}
     logger = get_logger()
     logger.info("%s", incoming.filename)
