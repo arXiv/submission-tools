@@ -64,12 +64,30 @@ def prep_tempdir(tempdir: str) -> tuple[str, str]:
     return in_dir, out_dir
 
 
+def safe_upload_filename(filename: str | None, default: str = "download") -> str:
+    """Collapse the client-supplied upload filename to a bare basename.
+
+    The multipart filename is chosen by the caller. An absolute name makes
+    os.path.join() drop the directory, and "../" walks out of it, so the
+    upload (and, for /stamp/, the stamped output) would be written wherever
+    the service user can write: an upload named
+    .../site-packages/sitecustomize.py gave code execution in production.
+    """
+    name = os.path.basename((filename or "").replace("\\", "/")).strip()
+    if name in {"", ".", ".."} or "\x00" in name:
+        return default
+    return name
+
+
 async def save_stream(in_dir: str, incoming: UploadFile, filename: str, _log_extra: dict) -> None:
     """Save the incoming stream to a file. Used for receiving the submission archive file.
 
-    Technically
+    filename must be a bare name (see safe_upload_filename): anything that
+    would land outside in_dir is refused.
     """
     local_file = os.path.join(in_dir, filename)
+    if os.path.dirname(os.path.abspath(local_file)) != os.path.abspath(in_dir):
+        raise ValueError(f"upload filename {filename!r} leaves the upload directory")
     with open(local_file, "wb") as fd:
         while chunk := await incoming.read(8192):  # Read and write in chunks
             fd.write(chunk)
