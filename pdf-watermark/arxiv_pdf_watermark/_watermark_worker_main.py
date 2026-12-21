@@ -1,11 +1,11 @@
 """Standalone entry point for the watermarking subprocess.
 
-Run as ``python -m arxiv_pdf_watermark._watermark_worker_main`` by
+Run as ``python -I -m arxiv_pdf_watermark._watermark_worker_main`` by
 add_watermark_text_to_pdf_bounded() in arxiv_pdf_watermark, so that a hang in
 the underlying pdf_oxide/pikepdf call can be killed by terminating this
 whole OS process, regardless of what the hang looks like internally.
 
-Usage: python -m arxiv_pdf_watermark._watermark_worker_main IN_PDF OUT_PDF TEXT LINK FONT FSIZE FCOLOR
+Usage: python -I -m arxiv_pdf_watermark._watermark_worker_main IN_PDF OUT_PDF TEXT LINK FONT FSIZE FCOLOR
 Empty string means "not given" (None) for TEXT/LINK/FONT/FSIZE/FCOLOR.
 Exits 0 on success. On failure, prints "<ExceptionClassName>: <message>" to
 stderr and exits 1.
