@@ -103,6 +103,7 @@ def drop_special_files(root_dir: str, log_extra: dict) -> None:
     TeX log); a FIFO blocks its reader. arXiv's submission system removes symlinks
     on upload too (arXiv::Submit::Upload::clean_files).
     """
+    os.chmod(root_dir, 0o0775)
     for dirpath, dirnames, filenames in os.walk(root_dir):
         for name in [*dirnames, *filenames]:
             path = os.path.join(dirpath, name)
@@ -113,6 +114,9 @@ def drop_special_files(root_dir: str, log_extra: dict) -> None:
                 os.unlink(path)
                 if name in dirnames:
                     dirnames.remove(name)
+            elif os.path.isdir(path):
+                # the archive sets the directory modes: normalize before the walk enters it
+                os.chmod(path, 0o0775)
 
 
 def unpack_tarball(in_dir: str, filename: str, log_extra: dict) -> None:
