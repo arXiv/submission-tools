@@ -34,6 +34,7 @@ from tex2pdf_tools.preflight import generate_preflight_response
 from tex2pdf_tools.zerozeroreadme import ZeroZeroReadMe, ZZRMException
 
 from . import (
+    API_DOCS,
     MAX_APPENDING_FILES,
     MAX_TIME_BUDGET,
     MAX_TOPLEVEL_TEX_FILES,
@@ -82,7 +83,10 @@ origins = [
 ]
 
 app = FastAPI(
-    description=DESCRIPTION, summary="TeX source compilation service to generate PDF", title="TeX to PDF Service"
+    description=DESCRIPTION,
+    summary="TeX source compilation service to generate PDF",
+    title="TeX to PDF Service",
+    openapi_url="/openapi.json" if API_DOCS else None,  # None turns /docs and /redoc off too
 )
 
 # every record of a request gets the caller's trace id, see docs/cloud-run-logs.md
