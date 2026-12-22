@@ -95,6 +95,26 @@ async def save_stream(in_dir: str, incoming: UploadFile, filename: str, _log_ext
     pass
 
 
+def drop_special_files(root_dir: str, log_extra: dict) -> None:
+    """Remove everything but regular files and directories from an unpacked archive.
+
+    tar refuses to write through a symlink from the archive, but it still creates the
+    link, and this service follows links outside the sandbox (chmod_775, reading the
+    TeX log); a FIFO blocks its reader. arXiv's submission system removes symlinks
+    on upload too (arXiv::Submit::Upload::clean_files).
+    """
+    for dirpath, dirnames, filenames in os.walk(root_dir):
+        for name in [*dirnames, *filenames]:
+            path = os.path.join(dirpath, name)
+            if os.path.islink(path) or not (os.path.isfile(path) or os.path.isdir(path)):
+                get_logger().warning(
+                    "Removed %s from the archive: not a regular file", os.path.relpath(path, root_dir), extra=log_extra
+                )
+                os.unlink(path)
+                if name in dirnames:
+                    dirnames.remove(name)
+
+
 def unpack_tarball(in_dir: str, filename: str, log_extra: dict) -> None:
     """Unpack the submission archive file."""
     if filename.endswith(".tar.gz"):
@@ -108,6 +128,7 @@ def unpack_tarball(in_dir: str, filename: str, log_extra: dict) -> None:
     logger = get_logger()
     logger.debug(f"Unpacking: {shlex.join(args)}", extra=log_extra)
     subprocess.call(args, cwd=in_dir)
+    drop_special_files(in_dir, log_extra)
     logger.debug(f"in_dir: {in_dir}: " + repr(os.listdir(in_dir)), extra=log_extra)
     # os.unlink(filename)
     if "removed.txt" in os.listdir(in_dir):
