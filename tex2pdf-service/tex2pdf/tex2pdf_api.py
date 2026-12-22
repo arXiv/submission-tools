@@ -148,9 +148,18 @@ class PreflightVersion(Enum):
     V2 = 2
 
 
-def determine_compilation_system(ts: int | None, zzrm: ZeroZeroReadMe, auto_detect: bool) -> str:
+def determine_compilation_system(
+    ts: int | None, zzrm: ZeroZeroReadMe, auto_detect: bool, tex_system: str | None = None
+) -> str:
     """Determine the compilation system based on TEX2PDF_SCOPES and the given arXiv ID."""
     logger = get_logger()
+    # an explicit choice (genpdf.pl --service) wins over the 00README.json and the date
+    if tex_system is not None:
+        if tex_system == f"tl{TEXLIVE_BASE_RELEASE}":
+            return "current"
+        if tex_system in TEX2PDF_KEYS_TO_URLS:
+            return TEX2PDF_KEYS_TO_URLS[tex_system]
+        raise ValueError(f"Unknown tex_system: {tex_system}")
     logger.debug("determine_compilation_system: ts=%s texlive_version=%s", ts, zzrm.texlive_version)
     logger.debug("determine_compilation_system: TEX2PDF_SCOPES = %s", TEX2PDF_SCOPES)
     logger.debug("determine_compilation_system: TEX2PDF_KEYS_TO_URLS = %s", TEX2PDF_KEYS_TO_URLS)
@@ -309,6 +318,14 @@ async def convert_pdf(
             description="arXiv identifier (or submission id) to determine compilation system.",
         ),
     ] = None,
+    tex_system: typing.Annotated[
+        str | None,
+        Query(
+            title="TeX system",
+            description="Compile with this system (e.g. autotex-te3, tl2023) instead of choosing it "
+            "by 00README.json and ts. Proxy deployments only.",
+        ),
+    ] = None,
     watermark_text: str | None = None,
     watermark_link: str | None = None,
     watermark_font: str | None = None,
@@ -394,7 +411,7 @@ async def convert_pdf(
             # load ZZRM and check whether a texlive version is set
             try:
                 zzrm = ZeroZeroReadMe(in_dir)
-                compile_service = determine_compilation_system(ts, zzrm, auto_detect)
+                compile_service = determine_compilation_system(ts, zzrm, auto_detect, tex_system)
             except ZZRMException as e:
                 logger.error("Failed to load ZeroZeroReadMe from %s", in_dir, exc_info=True, extra=log_extra)
                 return JSONResponse(
@@ -409,6 +426,11 @@ async def convert_pdf(
                 )
         else:
             # we are not proxying, so we always use the current compilation service
+            if tex_system is not None and tex_system != f"tl{TEXLIVE_BASE_RELEASE}":
+                return JSONResponse(
+                    status_code=STATCODE.HTTP_422_UNPROCESSABLE_CONTENT,
+                    content={"message": f"tex_system {tex_system} needs a proxy deployment"},
+                )
             compile_service = "current"
         logger.debug("compile_service: %s", compile_service, extra=log_extra)
 
