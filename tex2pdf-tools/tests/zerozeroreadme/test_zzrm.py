@@ -6,6 +6,7 @@ import pytest
 from tex2pdf_tools.zerozeroreadme import (
     ZeroZeroReadMe,
     ZZRMFileNotFoundError,
+    ZZRMKeyError,
     ZZRMParseError,
     ZZRMUnsupportedFileError,
 )
@@ -60,6 +61,16 @@ class Test00README(unittest.TestCase):
         self.assertEqual(["main.tex"], zzrm.toplevels)
         self.assertEqual(set(["fig1.ps"]), zzrm.ignores)
         self.assertTrue(zzrm.stamp)
+
+    def test_zzrm_v1_unknown_keyword(self) -> None:
+        # "Q Q": an unknown keyword is an error for submissions, skipped for announced papers
+        dir_path = os.path.join(self.fixture_dir, "zzrm_bad_01")
+        with self.assertRaises(ZZRMKeyError):
+            ZeroZeroReadMe(dir_path)
+        zzrm = ZeroZeroReadMe(dir_path, strict=False)
+        self.assertEqual(["fake-file-2.tex"], zzrm.toplevels)
+        self.assertEqual(set(["fake-file-3.tex"]), zzrm.ignores)
+        self.assertNotIn("Q", zzrm.sources)
 
     def test_zzrm_v2_yaml_ignored(self) -> None:
         # zzrm_v2_01 contains a 00README.yaml, which is no longer supported.

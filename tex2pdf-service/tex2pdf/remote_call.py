@@ -12,6 +12,10 @@ import requests
 
 from .service_logger import get_logger, trace_headers
 
+# Seconds the read timeout of a forwarded compile adds to the compile budget: the
+# backend stops TeX at the budget and still has to pack and send the outcome.
+REMOTE_TIMEOUT_MARGIN = 60
+
 
 def get_outcome_meta(outcome_file: str) -> dict:
     """Open a compressed outcome tar archive and get the metadata."""
@@ -55,7 +59,7 @@ def convert_pdf_remote(
     :param tag: tag to use in naming the outcome tarball
     :param source_path: path to the source tarball to submit
     :param use_addon_tree: whether to use the add-on tree for compilation
-    :param timeout: timeout for the request in seconds
+    :param timeout: compile budget for the backend in seconds; the request waits REMOTE_TIMEOUT_MARGIN longer
     :param max_tex_files: maximum number of .tex files allowed to be compiled
     :param max_appending_files: maximum number of files allowed to be appended
     :param outcome_filename: name for the outcome, defaults to "outcome-${tag}"
@@ -67,7 +71,8 @@ def convert_pdf_remote(
     :param auto_detect: whether to auto-detect the main .tex file using preflight
     :param hide_anc_dir: whether to hide the ancillary directory during compilation
     :param log_extra: extra context for logging
-    :param ts: submission time (epoch seconds), passed to the autotex services for autotex.pl -U
+    :param ts: submission time (epoch seconds) of an announced paper: autotex.pl -U on the autotex
+        services; on every backend, unknown 00README.XXX keywords are skipped instead of refused
     :return: tuple of (HTTP status code, path to outcome tarball or error message
     """
     logger = get_logger()
@@ -90,6 +95,9 @@ def convert_pdf_remote(
                         "auto_detect": auto_detect,
                         "hide_anc_dir": hide_anc_dir,
                     }
+                    # an announced paper: the backend then skips unknown 00README.XXX keywords
+                    if ts is not None:
+                        args_dict["ts"] = ts
                 else:
                     args_dict = {
                         "timeout": timeout,
@@ -114,7 +122,8 @@ def convert_pdf_remote(
                     res = requests.post(
                         compile_service,
                         files=uploading,
-                        timeout=timeout,
+                        # outlive the backend's compile budget, or we hang up before it sends the log
+                        timeout=timeout + REMOTE_TIMEOUT_MARGIN if timeout else None,
                         allow_redirects=False,
                         params=args_dict,
                         # puts the proxied compile in the caller's trace

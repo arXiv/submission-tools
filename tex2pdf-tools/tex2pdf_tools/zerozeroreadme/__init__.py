@@ -157,8 +157,11 @@ class ZZRMProcessSpec(BaseModel):
 class ZeroZeroReadMe:
     """Representation of 00README.json file."""
 
-    def __init__(self, dir_or_file: str | None = None, filetype_version: int = 1):
+    def __init__(self, dir_or_file: str | None = None, filetype_version: int = 1, strict: bool = True):
         self.filetype_version: int = filetype_version  # classic 00README.XXX is v1, dict i/o is v2.
+        # strict=False: an unknown keyword in a 00README.XXX is skipped, as AutoTeX does,
+        # instead of raising ZZRMKeyError. For announced papers; submissions stay strict.
+        self.strict: bool = strict
         self.spec_version: int = 1  # default version of the ZZRM specification
         self._version: int | None = None  # old name of spec_version, kept for consistency check
         self.readme_filename: str | None = None
@@ -347,8 +350,12 @@ class ZeroZeroReadMe:
                     # make sure we don't add a userfile for a fontmap line
                     # since we added it to the global options
                     userfile = None  # type: ignore
-                else:
+                elif self.strict:
                     raise ZZRMKeyError(keyword)
+                else:
+                    # AutoTeX logs "this type is unknown" and leaves the file alone
+                    logger.warning("Ignoring unknown 00README keyword %r for %s", keyword, filename)
+                    continue
                 if userfile is not None:
                     # no keys were set, the file is treated as a toplevel file
                     if (
