@@ -410,7 +410,8 @@ async def convert_pdf(
         if TEX2PDF_PROXY_RELEASE == "1":
             # load ZZRM and check whether a texlive version is set
             try:
-                zzrm = ZeroZeroReadMe(in_dir)
+                # an announced paper (ts given) may carry 00README.XXX keywords AutoTeX ignored
+                zzrm = ZeroZeroReadMe(in_dir, strict=ts is None)
                 compile_service = determine_compilation_system(ts, zzrm, auto_detect, tex_system)
             except ZZRMException as e:
                 logger.error("Failed to load ZeroZeroReadMe from %s", in_dir, exc_info=True, extra=log_extra)
@@ -454,6 +455,7 @@ async def convert_pdf(
                 auto_detect=auto_detect,
                 hide_anc_dir=hide_anc_dir,
                 log_extra=log_extra,
+                ts=ts,
             )
             elapse_time = time.perf_counter() - start_time
             logger.info("End processing %s - used time (secs) %.2f", incoming.filename, elapse_time)
@@ -511,6 +513,7 @@ def _convert_pdf_current(
     auto_detect: bool = False,
     hide_anc_dir: bool = False,
     log_extra: dict[str, typing.Any] = {},
+    ts: int | None = None,
 ) -> Response:
     """Convert source to PDF using the built-in TeX system."""
     driver = ConverterDriver(
@@ -525,7 +528,7 @@ def _convert_pdf_current(
         max_time_budget=timeout,
         max_tex_files=max_tex_files,
         max_appending_files=max_appending_files,
-        ts=None,
+        ts=ts,
         auto_detect=auto_detect,
         hide_anc_dir=hide_anc_dir,
     )

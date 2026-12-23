@@ -162,7 +162,8 @@ class ConverterDriver:
         self.t0 = time.perf_counter()
 
         # this might raise various exceptions, that should be reported to the API down the line
-        self.zzrm = ZeroZeroReadMe(self.in_dir)
+        # an announced paper (ts given) may carry 00README.XXX keywords AutoTeX ignored
+        self.zzrm = ZeroZeroReadMe(self.in_dir, strict=self.ts is None)
         assert self.zzrm is not None
 
         self.outcome = {

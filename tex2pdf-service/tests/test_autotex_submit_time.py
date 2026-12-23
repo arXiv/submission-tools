@@ -18,6 +18,7 @@ class RemoteCallTsTest(unittest.TestCase):
                 remote_call.convert_pdf_remote(
                     service, "hep-th/9901001v1", tmp, "t", str(src), False, 10, None, None, ts=ts
                 )
+            self.kwargs = post.call_args.kwargs
             return post.call_args.kwargs["params"]
 
     def test_autotex_service_gets_ts(self) -> None:
@@ -26,8 +27,13 @@ class RemoteCallTsTest(unittest.TestCase):
     def test_no_ts_without_a_time(self) -> None:
         self.assertNotIn("ts", self.post("https://autotex-api-te2.example/", None))
 
-    def test_convert_service_gets_no_ts(self) -> None:
-        self.assertNotIn("ts", self.post("https://tex2pdf.example/convert/", 915148800))
+    def test_convert_service_gets_ts(self) -> None:
+        # an announced paper: the TeX Live backend skips unknown 00README.XXX keywords
+        self.assertEqual(self.post("https://tex2pdf.example/convert/", 915148800)["ts"], 915148800)
+
+    def test_read_timeout_outlives_the_budget(self) -> None:
+        self.assertEqual(self.post("https://tex2pdf.example/convert/", None)["timeout"], 10)
+        self.assertEqual(self.kwargs["timeout"], 10 + remote_call.REMOTE_TIMEOUT_MARGIN)
 
 
 class AutoTeXDriverSubmitTimeTest(unittest.TestCase):
